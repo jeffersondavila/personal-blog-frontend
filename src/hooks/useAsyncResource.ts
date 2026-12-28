@@ -89,9 +89,7 @@ export function useAsyncResource<T>(cargar: Cargador<T>): RecursoAsincrono<T> {
   }, []);
 
   const estado: EstadoDeRecurso<T> =
-    resultado !== null && resultado.cargar === cargar && resultado.intento === intento
-      ? resultado.estado
-      : CARGANDO;
+    resultado?.cargar === cargar && resultado.intento === intento ? resultado.estado : CARGANDO;
 
   return { estado, reintentar };
 }

@@ -44,9 +44,16 @@ type PropsDeEnlace = ComponentPropsWithoutRef<'a'> & ExtraProps;
 type PropsDeImagen = ComponentPropsWithoutRef<'img'> & ExtraProps;
 type PropsDeEncabezado = ComponentPropsWithoutRef<'h2'> & ExtraProps;
 
+/** Las mismas props sin `node`, el nodo `hast` de origen que no debe llegar al DOM. */
+function sinNodo<T extends ExtraProps>(props: T): Omit<T, 'node'> {
+  const copia = { ...props };
+  delete copia.node;
+  return copia;
+}
+
 /** Enlace del contenido, clasificado por destino. */
-export function EnlaceDeMarkdown({ href, children, node, ...rest }: PropsDeEnlace) {
-  void node;
+export function EnlaceDeMarkdown({ href, children, ...props }: PropsDeEnlace) {
+  const rest = sinNodo(props);
   if (href === undefined || href.trim() === '') {
     return <span>{children}</span>;
   }
@@ -82,8 +89,8 @@ export function EnlaceDeMarkdown({ href, children, node, ...rest }: PropsDeEnlac
 }
 
 /** Imagen del contenido: sin `src` permitido no hay imagen; siempre en diferido. */
-function ImagenDeMarkdown({ src, alt, node, ...rest }: PropsDeImagen) {
-  void node;
+function ImagenDeMarkdown({ src, alt, ...props }: PropsDeImagen) {
+  const rest = sinNodo(props);
   if (typeof src !== 'string' || src === '') {
     return null;
   }
@@ -93,9 +100,8 @@ function ImagenDeMarkdown({ src, alt, node, ...rest }: PropsDeImagen) {
 /** Fabrica de encabezados un nivel por debajo del escrito. */
 function encabezado(nivel: 2 | 3 | 4 | 5 | 6) {
   const Etiqueta = `h${String(nivel)}` as 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-  return function Encabezado({ node, ...props }: PropsDeEncabezado) {
-    void node;
-    return <Etiqueta {...props} />;
+  return function Encabezado(props: PropsDeEncabezado) {
+    return <Etiqueta {...sinNodo(props)} />;
   };
 }
 
