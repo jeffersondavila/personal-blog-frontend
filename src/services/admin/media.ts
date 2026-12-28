@@ -22,8 +22,15 @@ import { listarAdmin, pedirAdmin } from './cliente';
 import type { ParametrosAdmin } from './cliente';
 import type { MedioAdministrativo, Pagina } from './types';
 
-/** Limites que el backend impone y el panel se limita a anunciar (`Task/010`). */
-export const TAMANO_MAXIMO_BYTES = 5 * 1024 * 1024;
+/**
+ * Limites que impone el backend (`Task/010`; 4 MiB desde `Task/033`).
+ *
+ * El tipo solo se anuncia. El tamano se comprueba ademas antes de enviar: por
+ * encima de unos 4,5 MiB la peticion no cabe en una invocacion de Lambda, no
+ * llega al backend y el navegador solo ve un fallo de red.
+ */
+export const TAMANO_MAXIMO_MIB = 4;
+export const TAMANO_MAXIMO_BYTES = TAMANO_MAXIMO_MIB * 1024 * 1024;
 export const TIPOS_ADMITIDOS = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
 export function listarMedios(
