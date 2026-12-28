@@ -30,6 +30,20 @@ describe('favicon', () => {
     expect(svg).not.toMatch(/<text/i);
   });
 
+  // El navegador lee un SVG externo como XML estricto: un solo error de sintaxis,
+  // aunque este en un comentario, y no dibuja nada. Las pruebas que buscan texto
+  // en el archivo no lo detectan.
+  it('es XML bien formado: el navegador puede dibujarlo', () => {
+    const documento = new DOMParser().parseFromString(
+      readFileSync(RUTA_FAVICON, 'utf8'),
+      'image/svg+xml',
+    );
+
+    expect(documento.querySelector('parsererror')?.textContent).toBeUndefined();
+    expect(documento.documentElement.localName).toBe('svg');
+    expect(documento.documentElement.namespaceURI).toBe('http://www.w3.org/2000/svg');
+  });
+
   it('solo usa colores que existen en tokens.css: no es una segunda paleta', () => {
     const svg = readFileSync(RUTA_FAVICON, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
     const colores = [...svg.matchAll(/#[0-9a-f]{3,8}\b/gi)].map((m) => m[0].toLowerCase());
