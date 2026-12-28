@@ -169,7 +169,9 @@ el backend fija sus dependencias con `==`.
 
 ## 5. Requisitos locales
 
-- **Node.js 20.19 o superior.** Verificado sobre Node 24.
+- **Node.js 22.22 o superior dentro de la rama 22, o Node.js 24 o superior.** Es el rango de
+  `engines` en `package.json`: `react-router` exige 22.22 como mínimo, y `jsdom` y Vitest no
+  admiten Node 23. CI y la imagen usan la **22.23.2**; en Windows se verificó sobre Node 24.
 - **npm 10 o superior**, incluido con Node.
 
 No hace falta Docker para ejecutar la suite: ninguna prueba toca la red. Para ver el sitio

@@ -84,22 +84,19 @@ export function SearchPage() {
           <ErrorState mensaje="No se pudo completar la búsqueda." onRetry={reintentar} />
         )}
 
-        {termino !== null &&
-          estado.fase === 'exito' &&
-          estado.datos !== null &&
-          estado.datos.items.length === 0 && (
-            <EmptyState mensaje={`Sin resultados para «${termino}».`}>
-              <nav aria-label="Secciones del sitio">
-                <Stack direction="horizontal" gap="md" wrap>
-                  {SECCIONES.map((seccion) => (
-                    <Link key={seccion.ruta} to={seccion.ruta}>
-                      {seccion.nombre}
-                    </Link>
-                  ))}
-                </Stack>
-              </nav>
-            </EmptyState>
-          )}
+        {termino !== null && estado.fase === 'exito' && estado.datos?.items.length === 0 && (
+          <EmptyState mensaje={`Sin resultados para «${termino}».`}>
+            <nav aria-label="Secciones del sitio">
+              <Stack direction="horizontal" gap="md" wrap>
+                {SECCIONES.map((seccion) => (
+                  <Link key={seccion.ruta} to={seccion.ruta}>
+                    {seccion.nombre}
+                  </Link>
+                ))}
+              </Stack>
+            </nav>
+          </EmptyState>
+        )}
 
         {termino !== null &&
           estado.fase === 'exito' &&
