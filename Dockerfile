@@ -68,10 +68,18 @@ RUN npm run build
 # Es el equivalente local de lo que Cloudflare Pages hace por su cuenta en
 # produccion.
 # ---------------------------------------------------------------------------
-FROM nginx:1.30.4-alpine@sha256:dc5069ad14f19660b141b21236140b91656bf89bbc3e2417c70ae650cd66104c AS runtime
+FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce AS runtime
 
-# Parche de libuuid que todavia no incorpora la imagen oficial (Task018).
-RUN apk add --no-cache libuuid=2.42.3-r1
+# Correcciones de seguridad de Alpine que la imagen oficial todavia no incorpora:
+# sin ellas quedan hallazgos HIGH con version corregida. Al cambiar la base se
+# escanea de nuevo y se retira lo que ya traiga, como el `libuuid` de Task018.
+#
+# Alpine solo conserva la ultima revision de cada paquete. Si publica otra, la
+# construccion falla aqui: se sube la version fijada, no se quita.
+RUN apk add --no-cache \
+    busybox=1.37.0-r35 \
+    busybox-binsh=1.37.0-r35 \
+    ssl_client=1.37.0-r35
 
 # La imagen base trae una configuracion por defecto que no hace el *fallback*
 # de la SPA. Se sustituye por la del proyecto.

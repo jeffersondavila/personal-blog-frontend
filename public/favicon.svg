@@ -12,11 +12,14 @@
   literalmente los de `src/styles/tokens.css` en el momento de crear el asset
   —no una segunda paleta—; si esos tokens cambian, este archivo se actualiza:
 
-    fondo   #12467f  = --color-interactive
-    marca   #ffffff  = --color-text-on-interactive
+    fondo   #12467f  = color-interactive
+    marca   #ffffff  = color-text-on-interactive
 
-  Forma: cuadrado de esquinas redondeadas (proporcion de --radius-md sobre el
+  Forma: cuadrado de esquinas redondeadas (proporcion de radius-md sobre el
   boton del sistema) con un anillo centrado.
+
+  Los tokens se nombran sin sus dos guiones iniciales a proposito: XML no los
+  admite seguidos dentro de un comentario y el navegador rechaza el archivo.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Icono del sitio">
   <rect x="0" y="0" width="32" height="32" rx="8" fill="#12467f"/>
