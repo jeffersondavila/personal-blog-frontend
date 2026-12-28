@@ -141,6 +141,14 @@ investiga como defecto, con evidencia; no se oculta cambiando esos parámetros.
 El escaneo del historial de secretos corresponde a **Task021** y al cierre
 global de ETAPA 06. Esta CI no despliega ni configura protecciones de ramas.
 
+La CI tampoco construye ni escanea la imagen local de nginx; se comprueba a mano al
+cambiar su base. **Mejora pendiente, sin implementar:** una ejecución semanal
+programada, en un workflow aparte que no bloquee los PR, que construya la imagen y
+avise si queda algún hallazgo HIGH o CRITICAL con corrección. Hacerlo en cada `push`
+se descartó: los avisos nuevos detendrían los PR sin que cambie el código. GitHub
+desactiva las ejecuciones programadas de un repositorio público tras 60 días sin
+actividad, así que habrá que vigilar que siga activa.
+
 `vite.config.test.ts` carga la configuración real con el loader vigente y
 comprueba que Vite no detecte incompatibilidades con su futuro loader nativo.
 Los imports `.ts` explícitos se permiten solo en el proyecto TypeScript de
