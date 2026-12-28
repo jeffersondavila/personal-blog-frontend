@@ -56,6 +56,23 @@ describe('MarkdownRenderer — contenido permitido', () => {
   });
 });
 
+describe('MarkdownRenderer — nodo de origen', () => {
+  it.each([
+    ['un encabezado', '# Titulo', 'h2'],
+    ['un enlace externo', '[Externo](https://ejemplo.test/ruta)', 'a'],
+    ['un enlace interno', '[Interno](/articulos/otro)', 'a'],
+    ['un ancla', '[Ancla](#seccion)', 'a'],
+    ['un enlace de correo', '[Correo](mailto:hola@ejemplo.test)', 'a'],
+    ['una imagen', '![Diagrama](https://imagenes.test/diagrama.png)', 'img'],
+  ])('%s no lleva al DOM la prop `node` de react-markdown', (_caso, markdown, etiqueta) => {
+    renderMarkdown(markdown);
+
+    const elemento = document.querySelector(etiqueta);
+    expect(elemento).not.toBeNull();
+    expect(elemento).not.toHaveAttribute('node');
+  });
+});
+
 describe('MarkdownRenderer — enlaces', () => {
   it('un enlace externo http(s) cumple S-12 y abre en la misma pestana', () => {
     renderMarkdown('[Externo](https://ejemplo.test/ruta)');
