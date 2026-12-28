@@ -183,8 +183,12 @@ por su cuenta. El flujo documentado es reconstruir la imagen del frontend:
 ```powershell
 # En personal-blog-infra
 docker compose build frontend
-docker compose up -d frontend
+docker compose up -d --no-deps frontend
 ```
+
+`--no-deps` limita la actualización a este servicio. Sin esa opción, Compose revisa también
+sus dependencias (el backend y, a través de él, PostgreSQL y MinIO) y recrea las que hayan
+cambiado en el Compose desde que se crearon sus contenedores.
 
 ## 6. Instalación
 
