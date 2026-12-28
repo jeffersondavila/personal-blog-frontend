@@ -68,7 +68,7 @@ RUN npm run build
 # Es el equivalente local de lo que Cloudflare Pages hace por su cuenta en
 # produccion.
 # ---------------------------------------------------------------------------
-FROM nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3 AS runtime
+FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce AS runtime
 
 # Correcciones de seguridad de Alpine que la imagen oficial todavia no incorpora:
 # sin ellas quedan hallazgos HIGH con version corregida. Al cambiar la base se
@@ -79,10 +79,7 @@ FROM nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54
 RUN apk add --no-cache \
     busybox=1.37.0-r35 \
     busybox-binsh=1.37.0-r35 \
-    ssl_client=1.37.0-r35 \
-    libcrypto3=3.5.10-r0 \
-    libssl3=3.5.10-r0 \
-    libxml2=2.13.9-r5
+    ssl_client=1.37.0-r35
 
 # La imagen base trae una configuracion por defecto que no hace el *fallback*
 # de la SPA. Se sustituye por la del proyecto.
