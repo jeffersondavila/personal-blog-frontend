@@ -106,6 +106,13 @@ describe('revision de lo construido', () => {
     expect(revisar().join('\n')).toContain(esperado);
   });
 
+  it('admite la direccion local solo como ejemplo de un mensaje de configuracion', () => {
+    escribir('assets/b.js', '{queEs:`x`,ejemplo:`http://localhost:8000`}');
+    expect(revisar()).toEqual([]);
+    escribir('assets/b.js', '{ejemplo:`http://localhost:8000`,api:`http://localhost:8000`}');
+    expect(revisar()).toEqual(['Direccion local en assets/b.js']);
+  });
+
   it('no repite el secreto en el mensaje', () => {
     escribir('assets/b.js', `"AKIA${'A'.repeat(16)}"`);
     expect(revisar().join('\n')).not.toContain('AKIA');

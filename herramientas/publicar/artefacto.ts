@@ -14,6 +14,8 @@ const SECRETOS = [
   /\bBLOG_[A-Z_]*(PASSWORD|SECRET|KEY|DATABASE_URL)\b/,
 ];
 const LOCAL = /\b(localhost|127\.0\.0\.1):\d+/;
+/** Los ejemplos de los mensajes de `src/lib/config/env.ts`: se muestran, no se usan. */
+const EJEMPLO = /\bejemplo:(["'`])http:\/\/localhost:\d+\1/g;
 
 /** Minusculas, numeros y guiones, sin guion en los extremos y con 58 caracteres como maximo. */
 export function esNombreDeProyecto(nombre: string): boolean {
@@ -58,7 +60,7 @@ export function problemasDelArtefacto(
     if (SECRETOS.some((patron) => patron.test(texto))) {
       problemas.push(`Posible secreto en ${nombre}`);
     }
-    if (LOCAL.test(texto)) {
+    if (LOCAL.test(texto.replace(EJEMPLO, ''))) {
       problemas.push(`Direccion local en ${nombre}`);
     }
     if (nombre.endsWith('.js')) codigo += texto;
