@@ -27,6 +27,7 @@ export { crearEtiqueta, eliminarEtiqueta, listarEtiquetas, renombrarEtiqueta } f
 export { guardarPerfil, obtenerPerfil } from './perfil';
 export {
   TAMANO_MAXIMO_BYTES,
+  TAMANO_MAXIMO_MIB,
   TIPOS_ADMITIDOS,
   cargarMedio,
   eliminarMedio,
