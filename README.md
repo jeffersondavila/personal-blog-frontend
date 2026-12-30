@@ -54,7 +54,7 @@ Lo que **todavía no existe**, con su tarea propietaria:
 | Sesión administrativa en el frontend | `Task/015` |
 | SEO: `description`, Open Graph, canonical, sitemap, `robots` | `Task/016` |
 | Semilla local de perfil y contenido | `Task/022` |
-| Despliegue en Cloudflare Pages | `Task/034`, `Task/037` |
+| Publicación automática en Cloudflare Pages | `Task/037` |
 
 Estado vigente del proyecto:
 [`personal-blog-infra/docs/project-management/STATUS.md`](../personal-blog-infra/docs/project-management/STATUS.md)
@@ -293,11 +293,24 @@ entorno en tiempo de build. El artefacto es estático y no depende de ningún pr
 concreto (requisito T-05). Detalle completo en
 [`local-to-cloud-mapping.md`](../personal-blog-infra/docs/architecture/local-to-cloud-mapping.md).
 
-> El enrutado es de tipo SPA: cualquier ruta profunda debe servir `index.html`. El
-> `preview` de Vite ya se comporta así; el reverse proxy local (`Task/007`) y el
-> hosting estático (`Task/034`) tendrán que hacer lo mismo. Por eso la página 404 no
-> puede responder con código HTTP `404` desde el frontend: ese punto es de `Task/016` y
-> `Task/034`.
+### Publicación en Cloudflare Pages
+
+Desde `Task/034`. El build genera en `dist/` los tres archivos que lee Pages:
+
+| Archivo | Origen | Qué hace |
+| --- | --- | --- |
+| `_headers` | `security.config.ts` y `pages.config.ts` | La misma política de seguridad que nginx en local, la caché y `noindex` en `pages.dev` |
+| `_redirects` | `pages.config.ts` | Sirve la aplicación en cada ruta conocida y retira la barra final |
+| `404.html` | Copia de `index.html` | Pages la entrega con código `404` en cualquier otra ruta |
+
+**Una ruta nueva en el router se añade también en `pages.config.ts`.** Si se olvida, el sitio
+publicado respondería `404`; `src/app/pages.guards.test.ts` lo impide.
+
+En local, nginx y el `preview` de Vite siguen respondiendo `200` a cualquier ruta. Un artículo que no
+existe responde `200` con `noindex` también en Pages: un servidor de archivos no sabe qué hay publicado.
+
+La herramienta de publicación está en `herramientas/publicar`, con Wrangler en su propio lock. Se usa
+con el [runbook](../personal-blog-infra/docs/runbooks/task034-cloudflare-pages.md).
 
 ## 11. Estrategia de ramas
 

@@ -57,6 +57,9 @@ ENV VITE_SITE_BASE_URL=${VITE_SITE_BASE_URL}
 
 RUN npm run build
 
+# Son de Cloudflare Pages (`Task/034`): nginx los serviria como archivos publicos.
+RUN rm dist/_headers dist/_redirects dist/404.html
+
 # ---------------------------------------------------------------------------
 # Imagen final — servidor de archivos estaticos
 #

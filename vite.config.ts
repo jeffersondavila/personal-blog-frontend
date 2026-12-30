@@ -8,12 +8,13 @@
  * lo que permite servir el mismo `dist/` detras del reverse proxy local
  * (`Task/007`) y publicarlo mas adelante en Cloudflare Pages (`Task/034`).
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vitest/config';
 
+import { construirHeaders, construirRedirects } from './pages.config.ts';
 import { construirRobotsTxt } from './robots.config.ts';
 import { cabecerasDelSitio } from './security.config.ts';
 
@@ -78,8 +79,33 @@ function robotsTxt(): Plugin {
   };
 }
 
+/**
+ * Archivos que lee Cloudflare Pages (`Task/034`). Pages no los sirve al visitante;
+ * la imagen local los retira, porque nginx tiene su propia configuracion.
+ *
+ * `404.html` es una copia de `index.html`: Pages la entrega con codigo 404 y el
+ * router muestra la pagina de error.
+ */
+function cloudflarePages(): Plugin {
+  let destino = '';
+  let cabeceras = '';
+  return {
+    name: 'personal-blog:cloudflare-pages',
+    apply: 'build',
+    configResolved(config) {
+      cabeceras = construirHeaders(config.env as Record<string, string>);
+      destino = resolve(config.root, config.build.outDir);
+    },
+    writeBundle() {
+      writeFileSync(resolve(destino, '_headers'), cabeceras);
+      writeFileSync(resolve(destino, '_redirects'), construirRedirects());
+      copyFileSync(resolve(destino, 'index.html'), resolve(destino, '404.html'));
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), robotsTxt(), seguridadHttp()],
+  plugins: [react(), robotsTxt(), seguridadHttp(), cloudflarePages()],
   build: {
     // Rutas relativas al directorio del proyecto: `dist/` no debe contener
     // ninguna ruta absoluta de la maquina que construyo el artefacto.

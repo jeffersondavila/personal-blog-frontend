@@ -37,6 +37,10 @@
     "robots.config.ts",
     "robots.config.test.ts",
     "security.config.ts",
-    "security.config.test.ts"
+    "security.config.test.ts",
+    // Publicacion en Cloudflare Pages (`Task/034`).
+    "pages.config.ts",
+    "pages.config.test.ts",
+    "herramientas/publicar/*.ts"
   ]
 }

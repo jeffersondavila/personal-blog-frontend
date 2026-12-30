@@ -1,5 +1,8 @@
-/** Politica del servidor HTTP local (S-05). No cambia el pipeline Markdown. */
-export function cabecerasDelSitio(env: Record<string, string>): string {
+/**
+ * Politica HTTP del sitio (S-05), unica fuente de nginx en local y de Cloudflare
+ * Pages en produccion. No cambia el pipeline Markdown.
+ */
+export function valoresDeCabeceras(env: Record<string, string>): [string, string][] {
   function origen(nombre: string): URL {
     try {
       const valor = env[nombre] ?? '';
@@ -40,11 +43,24 @@ export function cabecerasDelSitio(env: Record<string, string>): string {
     ...(sitio.protocol === 'https:' ? ['upgrade-insecure-requests'] : []),
   ].join('; ');
   return [
-    `add_header Content-Security-Policy "${csp}" always;`,
-    'add_header X-Content-Type-Options "nosniff" always;',
-    'add_header X-Frame-Options "DENY" always;',
-    'add_header Referrer-Policy "no-referrer" always;',
-    'add_header Permissions-Policy \'camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self "https://www.youtube-nocookie.com" "https://player.vimeo.com"), autoplay=(self "https://www.youtube-nocookie.com" "https://player.vimeo.com"), picture-in-picture=(self "https://www.youtube-nocookie.com" "https://player.vimeo.com")\' always;',
+    ['Content-Security-Policy', csp],
+    ['X-Content-Type-Options', 'nosniff'],
+    ['X-Frame-Options', 'DENY'],
+    ['Referrer-Policy', 'no-referrer'],
+    [
+      'Permissions-Policy',
+      'camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self "https://www.youtube-nocookie.com" "https://player.vimeo.com"), autoplay=(self "https://www.youtube-nocookie.com" "https://player.vimeo.com"), picture-in-picture=(self "https://www.youtube-nocookie.com" "https://player.vimeo.com")',
+    ],
+  ];
+}
+
+/** La misma politica en el formato del servidor local. */
+export function cabecerasDelSitio(env: Record<string, string>): string {
+  return [
+    ...valoresDeCabeceras(env).map(([nombre, valor]) => {
+      const comilla = valor.includes('"') ? "'" : '"';
+      return `add_header ${nombre} ${comilla}${valor}${comilla} always;`;
+    }),
     'add_header X-Robots-Tag $security_robots always;',
     'add_header Cache-Control $security_cache always;',
     '',

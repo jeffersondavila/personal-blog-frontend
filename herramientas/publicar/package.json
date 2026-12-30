@@ -1,0 +1,13 @@
+{
+  "name": "personal-blog-publicar",
+  "private": true,
+  "type": "module",
+  "description": "Wrangler, aparte de las dependencias del sitio (Task/034).",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.22.0 || >=24.0.0"
+  },
+  "dependencies": {
+    "wrangler": "4.177.0"
+  }
+}

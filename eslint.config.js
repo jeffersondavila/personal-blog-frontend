@@ -60,7 +60,7 @@ export default defineConfig([
 
   // --- Archivos de configuracion del proyecto (Node) -----------------------
   {
-    files: ['vite.config.ts', 'eslint.config.js'],
+    files: ['vite.config.ts', 'pages.config.ts', 'eslint.config.js', 'herramientas/**/*.ts'],
     extends: [js.configs.recommended, tseslint.configs.strictTypeChecked],
     languageOptions: {
       globals: globals.node,
