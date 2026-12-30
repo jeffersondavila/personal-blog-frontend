@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { comprobarToken, crearProyecto, type Consulta } from './cloudflare';
+import { comprobarToken, crearProyecto, volverA, type Consulta } from './cloudflare';
 
 const AHORA = new Date('2027-01-01T00:00:00Z');
 const PAGES = '/accounts/cuenta/pages/projects';
@@ -29,6 +29,14 @@ const VALIDO = {
 describe('token', () => {
   it('admite uno activo, con caducidad y que solo alcanza Pages', async () => {
     await expect(comprobarToken(simular(VALIDO).consulta, 'cuenta', AHORA)).resolves.toEqual([]);
+  });
+
+  it('admite uno de la cuenta, que se comprueba en otra ruta', async () => {
+    const { consulta } = simular({
+      'GET /accounts/cuenta/tokens/verify': VALIDO['GET /user/tokens/verify'],
+      [`GET ${PAGES}`]: [],
+    });
+    expect(await comprobarToken(consulta, 'cuenta', AHORA)).toEqual([]);
   });
 
   it.each([
@@ -83,5 +91,36 @@ describe('proyecto', () => {
     const { consulta, llamadas } = simular({});
     await expect(crearProyecto(consulta, 'cuenta', 'ejemplo')).rejects.toThrow('403');
     expect(llamadas).toEqual([crear]);
+  });
+});
+
+describe('volver a una publicacion anterior', () => {
+  const lista = `GET ${PAGES}/ejemplo/deployments?env=production`;
+  const volver = `POST ${PAGES}/ejemplo/deployments/vieja/rollback`;
+  const proyecto = `GET ${PAGES}/ejemplo`;
+
+  it('la activa y comprueba que es la vigente', async () => {
+    const { consulta, llamadas } = simular({
+      [lista]: [{ id: 'nueva' }, { id: 'vieja' }],
+      [volver]: { id: 'vieja' },
+      [proyecto]: { canonical_deployment: { id: 'vieja' } },
+    });
+    await volverA(consulta, 'cuenta', 'ejemplo', 'vieja');
+    expect(llamadas).toEqual([lista, volver, proyecto]);
+  });
+
+  it('no toca nada si la publicacion no existe', async () => {
+    const { consulta, llamadas } = simular({ [lista]: [{ id: 'nueva' }] });
+    await expect(volverA(consulta, 'cuenta', 'ejemplo', 'vieja')).rejects.toThrow('No existe');
+    expect(llamadas).toEqual([lista]);
+  });
+
+  it('falla si la vigente sigue siendo otra', async () => {
+    const { consulta } = simular({
+      [lista]: [{ id: 'vieja' }],
+      [volver]: { id: 'vieja' },
+      [proyecto]: { canonical_deployment: { id: 'nueva' } },
+    });
+    await expect(volverA(consulta, 'cuenta', 'ejemplo', 'vieja')).rejects.toThrow('vigente');
   });
 });

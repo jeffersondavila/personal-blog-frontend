@@ -47,7 +47,12 @@ export async function comprobarToken(
   ahora = new Date(),
 ): Promise<string[]> {
   const problemas: string[] = [];
-  const { resultado } = await consulta('GET', '/user/tokens/verify');
+  // Los tokens de usuario y los de cuenta se comprueban en rutas distintas.
+  const deUsuario = await consulta('GET', '/user/tokens/verify');
+  const { resultado } =
+    deUsuario.estado === 200
+      ? deUsuario
+      : await consulta('GET', `/accounts/${cuenta}/tokens/verify`);
   const token = (resultado ?? {}) as { status?: string; expires_on?: string };
   if (token.status !== 'active') problemas.push('El token no esta activo');
   if (!token.expires_on) {
@@ -92,4 +97,55 @@ export async function crearProyecto(
   const borrado = await consulta('DELETE', `${base}/${nombre}`);
   if (borrado.estado !== 200) throw new Error(`Hay que retirar el proyecto ${nombre} a mano`);
   return 'ocupado';
+}
+
+export interface Publicacion {
+  id: string;
+  created_on?: string;
+  deployment_trigger?: { metadata?: { commit_hash?: string } };
+}
+
+const rutaDelProyecto = (cuenta: string, nombre: string) =>
+  `/accounts/${cuenta}/pages/projects/${nombre}`;
+
+export async function publicaciones(
+  consulta: Consulta,
+  cuenta: string,
+  nombre: string,
+): Promise<{ vigente: string; lista: Publicacion[] }> {
+  const lista = await listar(consulta, cuenta, nombre);
+  return { vigente: await vigente(consulta, cuenta, nombre), lista };
+}
+
+async function listar(consulta: Consulta, cuenta: string, nombre: string) {
+  const ruta = `${rutaDelProyecto(cuenta, nombre)}/deployments?env=production`;
+  const { estado, resultado } = await consulta('GET', ruta);
+  if (estado !== 200 || !Array.isArray(resultado)) {
+    throw new Error(`Cloudflare no devolvio las publicaciones: ${String(estado)}`);
+  }
+  return resultado as Publicacion[];
+}
+
+async function vigente(consulta: Consulta, cuenta: string, nombre: string): Promise<string> {
+  const { resultado } = await consulta('GET', rutaDelProyecto(cuenta, nombre));
+  return (
+    (resultado as { canonical_deployment?: { id?: string } } | null)?.canonical_deployment?.id ?? ''
+  );
+}
+
+/** Activa una publicacion de produccion que ya existe. No construye ni sube nada. */
+export async function volverA(
+  consulta: Consulta,
+  cuenta: string,
+  nombre: string,
+  id: string,
+): Promise<void> {
+  const lista = await listar(consulta, cuenta, nombre);
+  if (!lista.some((una) => una.id === id)) throw new Error(`No existe la publicacion ${id}`);
+  const ruta = `${rutaDelProyecto(cuenta, nombre)}/deployments/${id}/rollback`;
+  const { estado } = await consulta('POST', ruta);
+  if (estado !== 200) throw new Error(`Cloudflare no volvio a la publicacion: ${String(estado)}`);
+  if ((await vigente(consulta, cuenta, nombre)) !== id) {
+    throw new Error('La publicacion vigente sigue siendo otra');
+  }
 }

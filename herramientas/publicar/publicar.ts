@@ -9,6 +9,8 @@
  *   crear      Comprueba el token y crea el proyecto.
  *   subir      Publica exactamente lo que dejo `preparar`.
  *   verificar  Comprueba desde fuera el sitio publicado.
+ *   listar     Muestra las publicaciones y cual esta vigente.
+ *   volver     Activa una publicacion anterior: --publicacion <id>.
  *
  * El token y la cuenta llegan por `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`; no se escriben
  * ni se muestran. Uso completo: `personal-blog-infra/docs/runbooks/task034-cloudflare-pages.md`.
@@ -19,7 +21,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { esNombreDeProyecto, huellas, problemasDelArtefacto } from './artefacto.ts';
-import { comprobarToken, conToken, crearProyecto } from './cloudflare.ts';
+import { comprobarToken, conToken, crearProyecto, publicaciones, volverA } from './cloudflare.ts';
 import { verificar } from './verificar.ts';
 
 const AQUI = import.meta.dirname;
@@ -80,6 +82,7 @@ async function principal() {
       carpeta: { type: 'string', default: '' },
       /** Solo para `verificar`: comprobar otra direccion, como la del emulador. */
       direccion: { type: 'string' },
+      publicacion: { type: 'string', default: '' },
     },
   });
   const { proyecto, api } = values;
@@ -167,8 +170,24 @@ async function principal() {
       console.log(`${String(comprobaciones)} comprobaciones correctas.`);
       break;
     }
+    case 'listar': {
+      const { vigente, lista } = await publicaciones(await revisarToken(), cuenta, proyecto);
+      for (const una of lista) {
+        const commit = una.deployment_trigger?.metadata?.commit_hash?.slice(0, 7) ?? '';
+        console.log(
+          `${una.id}  ${una.created_on ?? ''}  ${commit}${una.id === vigente ? '  VIGENTE' : ''}`,
+        );
+      }
+      break;
+    }
+    case 'volver':
+      await volverA(await revisarToken(), cuenta, proyecto, values.publicacion);
+      console.log(`Vigente: ${values.publicacion}`);
+      break;
     default:
-      throw new Error('Orden desconocida: preparar, token, crear, subir o verificar');
+      throw new Error(
+        'Orden desconocida: preparar, token, crear, subir, verificar, listar o volver',
+      );
   }
 }
 
