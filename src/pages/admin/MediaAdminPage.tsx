@@ -6,9 +6,10 @@
  * subirla). El `FormData` lo entrega el cliente sin tocar y sin `Content-Type`
  * propio, para que el navegador escriba el `boundary` (decision **D-015-D**).
  *
- * Los limites —5 MiB y JPEG, PNG o WebP— se **anuncian**, no se imponen: quien
- * decide es el backend, que valida el tipo **decodificando** el archivo. Repetir
- * la validacion aqui daria una segunda definicion que puede divergir.
+ * El tipo —JPEG, PNG o WebP— se **anuncia**, no se impone: quien decide es el
+ * backend, que lo valida **decodificando** el archivo. El tamano maximo, 4 MiB,
+ * si se comprueba antes de enviar (`Task/033`, DH-033-12): una imagen bastante
+ * mayor no llega al backend y el navegador solo veria un fallo de red.
  *
  * Borrar exige confirmacion (B.5) y puede fallar con `409 media_in_use`, en cuyo
  * caso el backend dice **donde** se usa: esos usos se muestran tal cual llegan.
@@ -32,11 +33,21 @@ import {
   Stack,
 } from '../../components';
 import { MediaImage } from '../../entities/media/MediaImage';
-import { mensajeDeError, usosDelDetalle } from '../../features/admin/errores';
+import {
+  IMAGEN_DEMASIADO_PESADA,
+  mensajeDeError,
+  usosDelDetalle,
+} from '../../features/admin/errores';
 import { useCargaAdmin, useEscrituraAdmin } from '../../features/admin/useCargaAdmin';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useParametrosDeListado } from '../../hooks/useParametrosDeListado';
-import { cargarMedio, eliminarMedio, listarMedios } from '../../services/admin';
+import {
+  TAMANO_MAXIMO_BYTES,
+  TAMANO_MAXIMO_MIB,
+  cargarMedio,
+  eliminarMedio,
+  listarMedios,
+} from '../../services/admin';
 import styles from './MediaAdminPage.module.css';
 
 export function MediaAdminPage() {
@@ -64,10 +75,14 @@ export function MediaAdminPage() {
     if (archivo === null || enviando) {
       return;
     }
-    setEnviando(true);
     setError(null);
     setUsos([]);
     setExito(null);
+    if (archivo.size > TAMANO_MAXIMO_BYTES) {
+      setError(IMAGEN_DEMASIADO_PESADA);
+      return;
+    }
+    setEnviando(true);
     try {
       await escribir(() => cargarMedio(cliente, archivo, altText));
       setExito('Imagen cargada.');
@@ -126,7 +141,7 @@ export function MediaAdminPage() {
             <FormField
               label="Archivo"
               required
-              descripcion="JPEG, PNG o WebP, hasta 5 MiB. El servidor comprueba el tipo decodificando el archivo."
+              descripcion={`JPEG, PNG o WebP, hasta ${String(TAMANO_MAXIMO_MIB)} MiB. El servidor comprueba el tipo decodificando el archivo.`}
             >
               {(atributos) => (
                 <input

@@ -410,6 +410,67 @@ describe('medios — render frente a escritura', () => {
   });
 });
 
+describe('medios — límite de 4 MiB', () => {
+  const MAXIMO = 4 * 1024 * 1024;
+
+  /** Elige una imagen de ese tamaño, pulsa `Subir` y devuelve las cargas que salieron por la red. */
+  async function subirImagenDe(bytes: number, alSubir: Manejador) {
+    const { fetchFn } = renderPanel('/admin/medios', {
+      ...conSesion(),
+      '/api/v1/admin/media': (url, init) =>
+        init?.method === 'POST' ? alSubir(url, init) : respuestaJson(pagina([])),
+    });
+    await screen.findByRole('heading', { level: 1, name: 'Medios' });
+    const imagen = new File([new Uint8Array(bytes)], 'imagen.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText(/Archivo/), { target: { files: [imagen] } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Subir' }));
+      await Promise.resolve();
+    });
+    return fetchFn.mock.calls.filter((c) => c[1]?.method === 'POST');
+  }
+
+  it('el campo anuncia el límite', async () => {
+    renderPanel('/admin/medios', {
+      ...conSesion(),
+      '/api/v1/admin/media': () => respuestaJson(pagina([])),
+    });
+
+    expect(await screen.findByLabelText(/Archivo/)).toHaveAccessibleDescription(/hasta 4 MiB/);
+  });
+
+  it('una imagen de exactamente 4 MiB se envía', async () => {
+    const cargas = await subirImagenDe(MAXIMO, () => respuestaJson({ id: 'm1' }, 201));
+
+    expect(cargas).toHaveLength(1);
+    expect(await screen.findByText('Imagen cargada.')).toBeInTheDocument();
+  });
+
+  it('una imagen mayor no se envía y el aviso dice qué hacer', async () => {
+    // Por encima de unos 4,5 MiB la petición no llega al backend y el navegador
+    // solo ve un fallo de red: sin esta comprobación no habría mensaje útil.
+    const cargas = await subirImagenDe(MAXIMO + 1, () => {
+      throw new TypeError('Failed to fetch');
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'La imagen supera el máximo de 4 MiB. Reduce su tamaño y vuelve a intentarlo.',
+    );
+    expect(cargas).toHaveLength(0);
+  });
+
+  it.each([
+    ['payload_too_large', 'supera el máximo de 4 MiB'],
+    ['image_too_large', 'supera el máximo de 4 MiB o de 40 millones de píxeles'],
+  ])('si la rechaza el servidor con `413 %s`, el aviso también es claro', async (code, texto) => {
+    await subirImagenDe(1024, () => respuestaDeError(code, 413));
+
+    const aviso = await screen.findByRole('alert');
+    expect(aviso).toHaveTextContent(texto);
+    expect(aviso).toHaveTextContent('Reduce su tamaño y vuelve a intentarlo.');
+  });
+});
+
 describe('perfil — singleton', () => {
   it('un `404` se explica como ausencia de semilla, no como error', async () => {
     renderPanel('/admin/perfil', conSesion());
